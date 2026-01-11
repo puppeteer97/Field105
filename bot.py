@@ -13,28 +13,23 @@ from flask import Flask, jsonify
 TOKEN = os.environ.get("AUTH_TOKEN", "").strip()
 BOT_A_ID = '853629533855809596'
 
-# Server configurations
-SERVERS = [
+# Scan channels (2 channels from different servers)
+SCAN_SERVERS = [
     {
-        'name': 'Server 1',
-        'guild_id': '1452333704062959677',
-        'channel_id': '1452336850415915133'
+        'name': 'Scan Server 1',
+        'guild_id': os.environ.get("SCAN_GUILD_ID_1", "1452333704062959677").strip(),
+        'channel_id': os.environ.get("SCAN_CHANNEL_ID_1", "1452336850415915133").strip()
     },
     {
-        'name': 'Server 2',
-        'guild_id': '1455921009487122579',
-        'channel_id': '1455923242534699072'
-    },
-    {
-        'name': 'Server 3',
-        'guild_id': '1416026295090938008',
-        'channel_id': '1455994978323923145'
+        'name': 'Scan Server 2',
+        'guild_id': os.environ.get("SCAN_GUILD_ID_2", "1455921009487122579").strip(),
+        'channel_id': os.environ.get("SCAN_CHANNEL_ID_2", "1455923242534699072").strip()
     }
 ]
 
-# SD Configuration - Send SD to Server 1 only
-SD_CHANNEL = SERVERS[0]['channel_id']
-SD_GUILD = SERVERS[0]['guild_id']
+# SD Configuration (3rd separate server/channel)
+SD_GUILD = os.environ.get("SD_GUILD_ID", "1416026295090938008").strip()
+SD_CHANNEL = os.environ.get("SD_CHANNEL_ID", "1455994978323923145").strip()
 SD_MESSAGES = ['SD', 'sd', 'Sd', 'sD']
 
 # Delays (in seconds)
@@ -310,7 +305,7 @@ def scan_channel(server, server_index):
         pass  # Silent error handling
 
 # -----------------------------------
-# Scanner Loop (scans all 3 channels)
+# Scanner Loop (scans 2 channels)
 # -----------------------------------
 def scanner_loop():
     log("🔍 Scanner starting...")
@@ -320,13 +315,13 @@ def scanner_loop():
         message_counts['scans'] += 1
         
         # Scan all servers
-        for idx, server in enumerate(SERVERS):
+        for idx, server in enumerate(SCAN_SERVERS):
             scan_channel(server, idx + 1)
         
         time.sleep(SCAN_INTERVAL)
 
 # -----------------------------------
-# SD Loop (sends SD to Server 1 only)
+# SD Loop (sends SD to 3rd server)
 # -----------------------------------
 def sd_loop():
     cycle = 0
@@ -338,7 +333,7 @@ def sd_loop():
         cycle += 1
         msg = random.choice(SD_MESSAGES)
         
-        log(f"🔵 SD #{cycle}: '{msg}' to {SERVERS[0]['name']}")
+        log(f"🔵 SD #{cycle}: '{msg}' to SD Channel")
         sent = send_message(SD_CHANNEL, msg)
         
         if sent:
@@ -370,15 +365,20 @@ def run_server():
 # -----------------------------------
 if __name__ == "__main__":
     log("🚀 Discord Bot Farm Starting")
-    log(f"📍 SD Channel: {SERVERS[0]['name']} - {SD_CHANNEL}")
-    log(f"🔍 Scanning: {len(SERVERS)} servers")
+    log(f"📍 SD Channel: {SD_CHANNEL}")
+    log(f"🔍 Scanning: {len(SCAN_SERVERS)} channels")
     log("🎯 Target: G-values < 100\n")
     
     if not TOKEN:
         log("❌ No token!")
         exit(1)
     
-    log(f"✅ Token OK ({len(TOKEN)} chars)\n")
+    log(f"✅ Token OK ({len(TOKEN)} chars)")
+    
+    # Display configuration
+    for idx, server in enumerate(SCAN_SERVERS):
+        log(f"   Scan {idx+1}: {server['channel_id']}")
+    log(f"   SD Channel: {SD_CHANNEL}\n")
     
     threading.Thread(target=run_server, daemon=True).start()
     time.sleep(2)
@@ -386,10 +386,10 @@ if __name__ == "__main__":
     # Start keep-alive service
     threading.Thread(target=keep_alive, daemon=True).start()
     
-    # Start SD loop (sends to Server 1 only)
+    # Start SD loop (sends to 3rd server)
     threading.Thread(target=sd_loop, daemon=True).start()
     
-    # Start scanner loop (scans all 3 servers)
+    # Start scanner loop (scans 2 channels)
     threading.Thread(target=scanner_loop, daemon=True).start()
     
     log("✅ Bot running with keep-alive!\n")
